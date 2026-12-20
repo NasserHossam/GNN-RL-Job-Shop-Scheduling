@@ -1,0 +1,18 @@
+# Main model: GIN encoder + PPO on 10x10 random instances.
+n_jobs: 10
+n_machines: 10
+encoder: gin
+hidden: 64
+n_layers: 3
+n_envs: 16
+iters: 1500
+lr: 0.0003
+epochs: 3
+minibatch: 512
+gamma: 1.0
+gae_lambda: 0.95
+clip: 0.2
+ent_coef: 0.01
+vf_coef: 0.5
+val_every: 25
+val_size: 64
