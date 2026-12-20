@@ -1,0 +1,23 @@
+{
+  "n_jobs": 10,
+  "n_machines": 10,
+  "seed": 2,
+  "encoder": "hetero",
+  "hidden": 64,
+  "n_layers": 3,
+  "max_breakdowns": 6,
+  "max_late": 0.5,
+  "val_size": 128,
+  "val_seed": 12345,
+  "threads": 2,
+  "device": "cuda",
+  "rounds": 6,
+  "n_instances": 256,
+  "n_samples": 16,
+  "sim_batch": 32,
+  "buffer": 4,
+  "epochs": 4,
+  "lr": 0.0003,
+  "batch": 512,
+  "init": "runs/on-bc-hetero_10x10_s2/best.pt"
+}

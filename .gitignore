@@ -2,7 +2,10 @@ __pycache__/
 *.pyc
 .pytest_cache/
 *.log
-runs/
+runs/*.pt
+runs/*/last.pt
+runs/archive_*/
+runs/*/DONE
 data/raw/
 .venv/
 logs/

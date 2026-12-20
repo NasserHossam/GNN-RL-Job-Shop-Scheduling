@@ -1,0 +1,20 @@
+{
+  "n_jobs": 10,
+  "n_machines": 10,
+  "seed": 1,
+  "encoder": "hetero",
+  "hidden": 64,
+  "n_layers": 3,
+  "max_breakdowns": 6,
+  "max_late": 0.5,
+  "val_size": 128,
+  "val_seed": 12345,
+  "threads": 2,
+  "device": "cuda",
+  "n_train": 600,
+  "cpsat_time": 3.0,
+  "workers": 4,
+  "epochs": 30,
+  "lr": 0.001,
+  "batch": 512
+}
