@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.log
+runs/
+data/raw/
+.venv/
+logs/
+# course material, kept locally only
+docs/GNN_RL_Undergraduate_Project_Assignment.docx
+kaggle_build/
+kaggle_out/
