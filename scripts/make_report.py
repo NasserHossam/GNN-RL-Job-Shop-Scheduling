@@ -264,10 +264,7 @@ def report():
     para("Experimental results report", align="center", size=14, italic=True)
     for _ in range(6):
         para()
-    for line in ("**Student:** Nasser Hossam", "**Student ID:** [to be filled in]",
-                 "**Course / Department:** [to be filled in]", "**Instructor:** [to be filled in]",
-                 "**Submission date:** [to be filled in]"):
-        para(line, align="center")
+    para("**Student:** Nasser Hossam", align="center")
     page_break()
 
     h1("Abstract")
@@ -277,7 +274,7 @@ def report():
          "unfinished operations and the machines chooses which job each free machine processes next. It "
          "is trained with Proximal Policy Optimization (PPO) followed by self-improvement on its own "
          "simulated plans, and is compared with dispatching rules, the same agent without a GNN, a GNN "
-         "trained only by imitating a solver, and OR-Tools CP-SAT re-planning at every disruption. All "
+         "trained only by imitating a solver, and OR-Tools CP-SAT (Perron & Furnon) re-planning at every disruption. All "
          "learned methods were trained on synthetic 10×10 shops with five random seeds and tested on six "
          "scenarios and two large sizes.")
     para(f"On 50×20 shops, the RL-trained GNN produced schedules {gain:.1f} ± {half} % shorter than CP-SAT limited to "
@@ -588,10 +585,10 @@ follow plan until something new is revealed
 
     h1("References")
     for ref in [
-        "Anthony, T., Tian, Z., & Barber, D. (2017). Thinking fast and slow with deep learning and tree search. Advances in Neural Information Processing Systems, 30.",
-        "Fisher, H., & Thompson, G. L. (1963). Probabilistic learning combinations of local job-shop scheduling rules. In J. F. Muth & G. L. Thompson (Eds.), Industrial Scheduling. Prentice Hall.",
+        "Anthony, T., Tian, Z., & Barber, D. (2017). Thinking fast and slow with deep learning and tree search. Advances in Neural Information Processing Systems, 30, 5360–5370.",
+        "Fisher, H., & Thompson, G. L. (1963). Probabilistic learning combinations of local job-shop scheduling rules. In J. F. Muth & G. L. Thompson (Eds.), Industrial Scheduling (pp. 225–251). Prentice-Hall.",
         "Giffler, B., & Thompson, G. L. (1960). Algorithms for solving production-scheduling problems. Operations Research, 8(4), 487–503.",
-        "Gilmer, J., Schoenholz, S. S., Riley, P. F., Vinyals, O., & Dahl, G. E. (2017). Neural message passing for quantum chemistry. International Conference on Machine Learning.",
+        "Gilmer, J., Schoenholz, S. S., Riley, P. F., Vinyals, O., & Dahl, G. E. (2017). Neural message passing for quantum chemistry. Proceedings of the 34th International Conference on Machine Learning, PMLR 70, 1263–1272.",
         "Kool, W., van Hoof, H., & Welling, M. (2019). Attention, learn to solve routing problems! International Conference on Learning Representations.",
         "Ouelhadj, D., & Petrovic, S. (2009). A survey of dynamic scheduling in manufacturing systems. Journal of Scheduling, 12(4), 417–431.",
         "Park, J., Chun, J., Kim, S. H., Kim, Y., & Park, J. (2021). Learning to schedule job-shop problems: representation and policy learning using graph neural network and reinforcement learning. International Journal of Production Research, 59(11), 3360–3377.",
@@ -602,7 +599,7 @@ follow plan until something new is revealed
         "Taillard, E. (1993). Benchmarks for basic scheduling problems. European Journal of Operational Research, 64(2), 278–285.",
         "Veličković, P., Cucurull, G., Casanova, A., Romero, A., Liò, P., & Bengio, Y. (2018). Graph attention networks. International Conference on Learning Representations.",
         "Xu, K., Hu, W., Leskovec, J., & Jegelka, S. (2019). How powerful are graph neural networks? International Conference on Learning Representations.",
-        "Zhang, C., Song, W., Cao, Z., Zhang, J., Tan, P. S., & Xu, C. (2020). Learning to dispatch for job shop scheduling via deep reinforcement learning. Advances in Neural Information Processing Systems, 33."]:
+        "Zhang, C., Song, W., Cao, Z., Zhang, J., Tan, P. S., & Xu, C. (2020). Learning to dispatch for job shop scheduling via deep reinforcement learning. Advances in Neural Information Processing Systems, 33, 1621–1632."]:
         para(ref, extra='<w:ind w:left="567" w:hanging="567"/>', size=10)
 
     h1("Appendix: reproducibility")
