@@ -93,7 +93,7 @@ try {
     $s = Slide "Scheduling a job shop while it breaks down" "Introduce the project: graph RL for a job shop where machines fail and jobs arrive late. Project 2 of the assignment." -Dark
     $s.Shapes.Title.Top = 130; $s.Shapes.Title.Height = 110; $s.Shapes.Title.TextFrame.TextRange.Font.Size = 44
     [void](Box $s 40 258 880 30 "Self-adaptive graph reinforcement learning for dynamic job-shop scheduling" 20 $ICE)
-    [void](Box $s 40 390 880 80 @("Nasser Hossam  |  ID: [to be filled in]", "Graph Neural Networks + Reinforcement Learning, Project 2") 16 $ICE)
+    [void](Box $s 40 390 880 80 @("Nasser Hossam", "Graph Neural Networks + Reinforcement Learning, Project 2") 16 $ICE)
 
     # 2 problem
     $s = Slide "Plans go stale when the shop changes" "A schedule made at the start of a shift can be poor after a breakdown. A solver can re-plan, but takes longer on big shops. The question is when a fast learned policy is worth its loss in quality. The scheduler never sees the future."
