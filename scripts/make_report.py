@@ -218,6 +218,30 @@ LARGE["method"] = LARGE.method.str.replace(r"_s\d+", "", regex=True)
 LM = LARGE.groupby(["method", "size", "instance"])[["makespan", "gap"]].mean()
 
 
+TA = pd.read_csv(ROOT / "results/taillard/per_instance.csv")
+TA["gap"] = 100 * (TA.makespan / TA.reference - 1)
+TA_SIZES = ["15x15", "20x15", "20x20", "30x15", "30x20", "50x15", "50x20", "100x20"]
+TA_SIZE = TA.groupby(["method", "size", "run"]).gap.mean().groupby(["method", "size"]).mean()
+TA_INST = TA.groupby(["method", "instance"]).gap.mean()
+TA_ALL = TA_INST.groupby("method").mean()
+
+REC = pd.read_csv(ROOT / "results/recovery/per_instance.csv")
+REC = REC.groupby(["method", "run"])[["makespan_clean", "makespan_hit", "delay", "absorbed", "recovery"]].mean()
+REC = REC.groupby("method").mean()
+
+OFF = {}
+for _key, _name in (("static", "random_6x6"), ("dyn", "random_6x6_dyn_b3_l0.3")):
+    OFF[_key] = pd.read_csv(ROOT / f"results/offline_6x6/{_name}_summary.csv").set_index("method")
+
+
+def off(method, key="static"):
+    if method not in OFF[key].index:
+        return "–"
+    r = OFF[key].loc[method]
+    spread = f" ± {r['gap_%_std_across_runs']:.2f}" if r.runs > 1 else ""
+    return f"{r['gap_%_mean']:.2f}{spread}"
+
+
 def graph_figure():
     """A 3-job, 3-machine example of the residual heterogeneous graph."""
     route = [[0, 1, 2], [1, 0, 2], [2, 1, 0]]
@@ -282,7 +306,9 @@ def report():
          "CP-SAT at 5 s and lost at 15 s. Up to 20×15, CP-SAT was better than every learned method. "
          f"Adding policy-guided search reduced the 10×10 medium-disruption gap from {MEAN['ppoexit-hetero', SCEN[1]]:.1f} % "
          f"to {MEAN[sb, SCEN[1]]:.1f} %. The GNN's advantage over a model without message passing was small on "
-         "small shops and grew with size. Self-improvement gave no measurable test-set gain.")
+         "small shops and grew with size. On the 80 Taillard benchmark instances, without retraining, the GNN "
+         "policy beat the best dispatching rule on every instance. Self-improvement gave no measurable "
+         "test-set gain.")
 
     h1("1. Introduction and problem definition")
     h2("1.1 Motivation")
@@ -457,7 +483,8 @@ follow plan until something new is revealed
          "on a laptop CPU (Intel i7-6700HQ) and seeds 1–4 on Kaggle GPUs (T4). Large-shop computing times are "
          "taken from the seed 0 run, so that the policy and CP-SAT are timed on the same laptop. The final "
          "scenario evaluation, including imitation-plus-search for seeds 1–4, was run on a second computer; "
-         "this affects no reported time.")
+         "this affects no time reported for the online scenarios or large shops. That second computer (Intel "
+         "i5-13420H, CPU only) also ran the Taillard and recovery tests and trained seeds 1–4 of the 6×6 study.")
 
     h1("6. Results and analysis")
     h2("6.1 Comparison with baselines")
@@ -539,17 +566,58 @@ follow plan until something new is revealed
           [["GNN, PPO", "42", "8"], ["GNN, self-improvement", "110", "29"], ["GNN, imitation (with expert data)", "32", "9"],
            ["MLP, PPO", "12", "6"], ["MLP, self-improvement", "24", "23"]], [3, 2, 2.4],
           "Runs shared the machine two at a time, so these are not precise benchmarks.")
-    h2("6.6 Preliminary offline study (6×6)")
+    h2("6.6 Public benchmark: Taillard instances")
+    para("The policies trained on random 10×10 shops were run without retraining on the 80 Taillard instances "
+         "(ta01–ta80), which are static. The gap is to the best known makespan listed in JSPLIB. JSPLIB lists "
+         "none for ta71–ta80 (the 100×20 group), where a simple lower bound is used; this can only overstate "
+         "the gap. Search samples 8 plans and CP-SAT has 10 s per instance on 4 threads.")
+    table("Taillard: mean gap to the best known makespan (%), lower is better; learned methods over five seeds.",
+          ["Method", "15×15", "20×15", "20×20", "30×15", "30×20", "50×15", "50×20", "100×20", "All"],
+          [[label] + [f"{TA_SIZE[m, z]:.1f}" for z in TA_SIZES] + [f"{TA_ALL[m]:.1f}"] for m, label in
+           [("CP-SAT 10s", "CP-SAT, 10 s"), (sb, "GNN, RL + search"), (bi, "GNN, imitation + search"),
+            ("bc-hetero", "GNN, imitation"), ("ppoexit-hetero", "**GNN, RL**"), ("bc-mlp", "MLP, imitation"),
+            ("ppoexit-mlp", "MLP, RL"), ("FDD/MWKR", "FDD/MWKR"), ("MWKR", "MWKR")]],
+          [2.6] + [0.75] * 9)
+    para(f"The GNN policy beats the best rule on all 80 instances (RL, no search: "
+         f"{ci(TA_INST['FDD/MWKR'], TA_INST['ppoexit-hetero']).lstrip('+')} gap points, 95 % CI). The graph matters "
+         f"much more here than on the project's own test sets: the MLP is worse than the GNN by "
+         f"{ci(TA_INST['ppoexit-mlp'], TA_INST['ppoexit-hetero']).lstrip('+')} points with RL training. CP-SAT is far "
+         "better on the small instances. From 50×20 upwards the searched policies match or beat its 10 s result, "
+         "and on 100×20 even the policy without search does, in about 6 s on a laptop CPU (Intel i5-13420H). Search takes about "
+         "40 s there, so that comparison does not use equal time budgets.")
+    h2("6.7 Recovery after a single breakdown")
+    para("To measure recovery, 100 new 10×10 shops were each run with and without one breakdown (random machine, "
+         "start in the first half of the makespan lower bound, repair 20–100 time units). **Delay** is the "
+         "increase in makespan. **Absorbed** is the share of shops that finish no later. **Recovery time** is the "
+         "time after the repair until the shop has completed as many operations as it would have without the "
+         "breakdown.")
+    table("Recovery after one breakdown (means; learned methods over five seeds).",
+          ["Method", "Makespan without", "Makespan with", "Delay", "Absorbed", "Recovery time"],
+          [[label, f"{REC.makespan_clean[m]:.0f}", f"{REC.makespan_hit[m]:.0f}", f"{REC.delay[m]:.1f}",
+            f"{100 * REC.absorbed[m]:.0f} %", f"{REC.recovery[m]:.1f}"] for m, label in
+           [("CP-SAT re-planning", "CP-SAT re-planning"), (bi, "GNN, imitation + search"),
+            (sb, "GNN, RL + search"), ("bc-hetero", "GNN, imitation"), ("ppoexit-hetero", "**GNN, RL**"),
+            ("ppoexit-mlp", "MLP, RL"), ("FDD/MWKR", "FDD/MWKR"), ("MWKR", "MWKR")]],
+          [2.4, 1.2, 1.2, 0.8, 1, 1.1])
+    para("A small delay does not mean a good schedule. The dispatching rules are delayed least because their "
+         "long schedules contain idle time that absorbs the breakdown. CP-SAT re-planning is delayed most, "
+         "because its schedules are tight, but still finishes first. The GNN shows no recovery advantage over "
+         "the MLP.")
+    h2("6.8 Earlier offline study (6×6)")
     para("Before the online study, an offline version was built in which all release times and breakdowns are "
          "known at the start. It uses a disjunctive graph, a Graph Isomorphism Network and left-shift "
-         "insertion. **It was run with one training seed only**, so it is reported as preliminary and supports "
-         "no conclusion about training variability. CP-SAT solved all 100 test instances optimally.")
-    table("Offline 6×6 results (one seed; 100 test instances).",
-          ["Method", "Greedy gap", "Best-of-32 gap", "Unseen disruptions, greedy"],
-          [["BC + PPO fine-tune", "10.66 %", "3.47 %", "8.78 %"], ["GNN behaviour cloning", "11.35 %", "–", "11.46 %"],
-           ["GNN + PPO", "11.85 %", "4.35 %", "10.80 %"], ["FDD/MWKR", "12.94 %", "–", "9.63 %"],
-           ["MLP + PPO", "14.42 %", "5.68 %", "14.41 %"], ["Random", "31.49 %", "9.01 %", "21.92 %"]],
-          [3, 1.3, 1.3, 2])
+         "insertion. Learned methods were trained with five seeds. CP-SAT solved all 100 test instances "
+         "optimally.")
+    table("Offline 6×6 gap to optimal (%), mean ± std over five seeds; 100 test instances.",
+          ["Method", "Greedy", "Best-of-32", "Unseen disruptions, greedy"],
+          [[label, off(f"{m} (greedy)" if m.islower() or "_" in m else m),
+            off(f"{m} (best-of-32)"), off(f"{m} (greedy)" if "_" in m else m, "dyn")] for m, label in
+           [("bcppo-gin_6x6", "BC + PPO fine-tune"), ("bc-gin_6x6", "GNN behaviour cloning"),
+            ("gin_6x6", "GNN + PPO"), ("FDD/MWKR", "FDD/MWKR"), ("mlp_6x6", "MLP + PPO"),
+            ("RANDOM", "Random")]],
+          [3, 1.5, 1.5, 2])
+    para("Imitation followed by PPO beats the best rule in all five seeds. PPO with the graph alone does not. "
+         "The graph helps greedy decisions, but with 32 samples the GNN and MLP policies are about equal.")
 
     h1("7. Discussion and limitations")
     h2("7.1 Where the method fails")
@@ -564,8 +632,8 @@ follow plan until something new is revealed
              "Seeds were trained on two kinds of hardware, so seed 0 and seeds 1–4 are not bit-for-bit comparable.",
              "Many paired comparisons are reported without correction for multiple testing; small differences should be read with caution."])
     h2("7.3 What was not measured")
-    para("The assignment suggests recovery time after disruptions, total tardiness and machine utilisation. "
-         "These were not measured: instances have no due dates, and only makespan was recorded. Feasibility "
+    para("The assignment also suggests total tardiness and machine utilisation. These were not measured: "
+         "instances have no due dates. Recovery was measured for a single breakdown only (section 6.7). Feasibility "
          "was checked rather than measured as a rate: every evaluated schedule had to pass the validator.")
     h2("7.4 Practical and ethical considerations")
     para("This is an educational simulator study, not a deployable scheduler. A real deployment would need "
@@ -579,9 +647,9 @@ follow plan until something new is revealed
          "re-planning. The solver wins whenever it is given enough time. Planning at decision time was the "
          "largest single improvement, the graph encoder mattered more as shops grew, and two extra training "
          "stages did not help.")
-    para("Useful next steps are: evaluate on Taillard and other public benchmarks; train on a mix of shop "
-         "sizes; warm-start CP-SAT with the policy's plan; add uncertain processing times, due dates and "
-         "tardiness; and measure recovery behaviour after individual breakdowns.")
+    para("Useful next steps are: train on a mix of shop sizes; warm-start CP-SAT with the policy's plan; add "
+         "uncertain processing times, due dates and tardiness; and test other public benchmarks with "
+         "disruptions added.")
 
     h1("References")
     for ref in [
@@ -611,6 +679,12 @@ python scripts/run_online_experiments.py --seeds 0 1 2 3 4
 python evaluate_online.py --models "runs/on-*_10x10_s*/best.pt" \\
        --search "runs/on-*exit-*_10x10_s*/best.pt"
 python evaluate_large.py --models <best.pt of each model and seed>
+python scripts/download_benchmarks.py --all-taillard
+python evaluate_taillard.py
+python evaluate_recovery.py
+python evaluate.py --samples 32 --models "runs/*_6x6_s*/best.pt" --out results/offline_6x6
+python evaluate.py --samples 32 --breakdowns 3 --late_frac 0.3 --models "runs/*_6x6_s*/best.pt" \\
+       --out results/offline_6x6
 python scripts/summarize_seeds.py
 python scripts/plot_online.py
 python scripts/make_report.py
