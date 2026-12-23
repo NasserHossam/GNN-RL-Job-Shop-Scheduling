@@ -1,0 +1,16 @@
+{
+  "n_jobs": 6,
+  "n_machines": 6,
+  "seed": 4,
+  "encoder": "gin",
+  "hidden": 64,
+  "n_layers": 3,
+  "n_train": 400,
+  "cpsat_time": 2.0,
+  "epochs": 40,
+  "lr": 0.001,
+  "batch": 256,
+  "val_size": 64,
+  "val_seed": 12345,
+  "threads": 0
+}
