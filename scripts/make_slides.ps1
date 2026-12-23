@@ -181,9 +181,17 @@ try {
     [void](Card $s 40 350 880 140 $TINT)
     Bullets $s 62 372 836 110 @("Heavier disruption than in training (10 breakdowns, half the jobs late): gaps stay close to the medium case", "Negative results: self-improvement and PPO fine-tuning gave no measurable test gain", "RL without a solver comes close to imitating one") 16
 
-    # 10 conclusion
+    # 10 public benchmark and recovery
+    $s = Slide "Unseen public benchmarks: the GNN beats every rule" "Taillard's 80 instances, no retraining, static. The solver is still much better on small instances. On 100x20 the policy beats a 10-second solve. Those instances have no listed best value, so a lower bound is used. Recovery: rules are delayed least only because their schedules are long and slack."
+    [void](Box $s 40 108 880 24 "Taillard, mean gap to best known makespan (%, lower is better)" 15 $MUTED)
+    Grid $s 40 140 @(280, 120, 120, 120, 120, 120) @(@("Method", "15 × 15", "30 × 20", "50 × 20", "100 × 20", "All 80"), @("CP-SAT, 10 s", "0.7", "9.7", "9.8", "6.7", "6.0"), @("GNN RL + search", "10.8", "15.6", "9.4", "3.3", "10.7"), @("GNN RL", "13.4", "18.3", "11.2", "4.5", "12.8"), @("MLP RL", "15.2", "22.2", "16.5", "9.6", "16.6"), @("Best rule (FDD/MWKR)", "21.4", "28.6", "20.8", "10.6", "21.4")) 30 14
+    [void](Card $s 40 344 880 146 $TINT)
+    [void](Box $s 62 358 836 24 "Recovery from one breakdown (10 × 10, 100 shops)" 18 $INK -Bold)
+    Bullets $s 62 392 836 90 @("Delay to the finish: CP-SAT re-planning 14.4, GNN RL 8.2, best rule 4.0 time units", "Final makespan with the breakdown: CP-SAT 826, GNN RL 901, best rule 947", "A small delay reflects slack in a long schedule, not a better recovery") 15
+
+    # 11 conclusion
     $s = Slide "What we learned and what is still missing" "Close with the honest summary: useful only for large shops with tight time limits. Name the limits before the examiner does." -Dark
-    $cols = @(("Conclusions", @("Learned policies beat dispatching rules at every tested size", "Useful over a solver only on large shops that need an answer at once", "Planning at decision time was the biggest improvement")), ("Limitations", @("Synthetic data, exact processing times", "No public benchmarks, tardiness or recovery-time measures", "Large-shop test has 10-15 instances per size")), ("Future work", @("Taillard benchmarks", "Train on mixed shop sizes", "Warm-start the solver with the policy", "Uncertain times and due dates")))
+    $cols = @(("Conclusions", @("Learned policies beat dispatching rules at every tested size", "Useful over a solver only on large shops that need an answer at once", "Planning at decision time was the biggest improvement")), ("Limitations", @("Synthetic data, exact processing times", "No tardiness or utilisation; recovery tested for one breakdown", "Large-shop test has 10-15 instances per size")), ("Future work", @("Benchmarks with disruptions", "Train on mixed shop sizes", "Warm-start the solver with the policy", "Uncertain times and due dates")))
     $x = 40
     foreach ($c in $cols) {
         [void](Card $s $x 120 280 300 $WHITE)
@@ -192,17 +200,17 @@ try {
         $x += 300
     }
 
-    # 11 reproducibility
+    # 12 reproducibility
     $s = Slide "Code, reproducibility and references" "Point to the README and the run commands. State the AI assistance openly."
     [void](Card $s 40 116 880 150 $TINT)
-    [void](Box $s 62 134 836 120 @("python -m pytest -q tests", "python scripts/run_online_experiments.py --seeds 0 1 2 3 4", "python evaluate_online.py --models ""runs/on-*_10x10_s*/best.pt"" --search ""runs/on-*exit-*_10x10_s*/best.pt""", "python scripts/summarize_seeds.py", "python scripts/plot_online.py") 13 $INK -font "Courier New")
+    [void](Box $s 62 134 836 120 @("python -m pytest -q tests", "python scripts/run_online_experiments.py --seeds 0 1 2 3 4", "python evaluate_online.py --models ""runs/on-*_10x10_s*/best.pt"" --search ""runs/on-*exit-*_10x10_s*/best.pt""", "python evaluate_taillard.py", "python evaluate_recovery.py") 13 $INK -font "Courier New")
     [void](Box $s 40 290 880 24 "Python, PyTorch, Gymnasium, OR-Tools CP-SAT. Code and materials written with AI assistance (Claude)." 15 $MUTED)
     [void](Box $s 40 330 880 24 "Key references" 18 $INK -Bold)
     Bullets $s 40 362 880 140 @("Zhang et al. (2020). Learning to dispatch for job shop scheduling via deep RL. NeurIPS.", "Schulman et al. (2017). Proximal policy optimization algorithms. arXiv:1707.06347.", "Xu et al. (2019). How powerful are graph neural networks? ICLR.", "Anthony et al. (2017). Thinking fast and slow with deep learning and tree search. NeurIPS.", "Giffler & Thompson (1960). Algorithms for solving production-scheduling problems. Operations Research.") 14
 
     foreach ($sl in $pres.Slides) {
         if ($sl.SlideIndex -gt 1) {
-            $color = $(if ($sl.SlideIndex -eq 10) { $ICE } else { $MUTED })
+            $color = $(if ($sl.SlideIndex -eq 11) { $ICE } else { $MUTED })
             [void](Box $sl 870 510 60 18 ([string]$sl.SlideIndex) 12 $color -align 3)
         }
     }
