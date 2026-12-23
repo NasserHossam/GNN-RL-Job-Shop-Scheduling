@@ -8,6 +8,7 @@ every disruption.
 
 **Headline:** on 50×20 shops, five times the number of jobs seen in training, the RL-trained GNN beats CP-SAT limited to 1 s per
 re-plan by 4.3 ± 0.9 % (mean of five training seeds, 95 % CI over 10 instances). On small shops, or with more time, CP-SAT is better.
+On the public Taillard benchmarks the same policies, without retraining, beat the best dispatching rule on all 80 instances.
 
 > Undergraduate project — *GNN + RL, Project 2: Self-Adaptive Graph RL for Dynamic Job-Shop Scheduling*.
 
@@ -96,32 +97,91 @@ reserved for a job about to arrive.
 
 ![Example schedules](figures/online_gantt.png)
 
+### Public benchmark: Taillard (ta01–ta80)
+
+The policies trained on random 10×10 shops, run on the 80 Taillard instances with no retraining. These are
+static (no breakdowns or late jobs). Gap to the best known makespan in
+[JSPLIB](https://github.com/tamy0612/JSPLIB) (%, lower is better); learned methods are means over five seeds.
+JSPLIB lists no value for ta71–ta80 (100×20), so those use a simple lower bound, which can only overstate
+the gap. Search here samples 8 plans. CP-SAT gets 10 s per instance on 4 threads.
+
+| Method | 15×15 | 20×15 | 20×20 | 30×15 | 30×20 | 50×15 | 50×20 | 100×20 | All 80 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| CP-SAT, 10 s | 0.7 | 3.2 | 4.0 | 6.1 | 9.7 | 7.5 | 9.8 | 6.7 | 6.0 |
+| GNN, RL + search | 10.8 | 12.6 | 11.5 | 13.6 | 15.6 | 8.6 | 9.4 | 3.3 | 10.7 |
+| GNN, imitation + search | 11.1 | 12.9 | 14.3 | 13.5 | 16.9 | 7.8 | 9.7 | 3.6 | 11.2 |
+| GNN, imitation | 13.5 | 14.0 | 15.3 | 14.4 | 17.4 | 7.5 | 10.2 | 4.2 | 12.1 |
+| GNN, RL | 13.4 | 14.8 | 13.8 | 16.3 | 18.3 | 10.1 | 11.2 | 4.5 | 12.8 |
+| GNN, PPO only | 13.8 | 15.7 | 14.1 | 16.8 | 17.9 | 10.6 | 11.0 | 4.5 | 13.1 |
+| MLP, imitation | 13.7 | 15.7 | 15.7 | 18.6 | 20.5 | 12.2 | 15.8 | 8.6 | 15.1 |
+| MLP, RL | 15.2 | 17.8 | 17.7 | 19.6 | 22.2 | 13.9 | 16.5 | 9.6 | 16.6 |
+| FDD/MWKR | 21.4 | 24.4 | 21.7 | 26.0 | 28.6 | 18.1 | 20.8 | 10.6 | 21.4 |
+| MWKR | 24.4 | 26.5 | 24.6 | 28.6 | 30.5 | 20.8 | 21.9 | 10.7 | 23.5 |
+
+* The GNN beats the best rule on all 80 instances (RL, single pass: 8.6 ± 0.7 gap points, 95 % CI).
+* The graph matters much more here than on the project's own test sets: GNN over MLP is 3.8 ± 0.4 points
+  for RL and 3.0 ± 0.6 for imitation, and larger on the larger shops.
+* CP-SAT is far better on small instances. From 50×20 up the searched policies match or beat its 10 s
+  result; on 100×20 even a single pass does, taking about 6 s on a laptop CPU (i5-13420H) (search: about 40 s, so it is
+  not a like-for-like time budget).
+* Self-improvement made no measurable difference (RL against PPO only: 0.25 ± 0.27 points).
+
+Reproduce with `python scripts/download_benchmarks.py --all-taillard` then `python evaluate_taillard.py`.
+
+### Recovery after a single breakdown
+
+100 new 10×10 shops, each run with and without one breakdown (random machine, start in the first half of
+the makespan lower bound, repair 20–100 time units, mean 56). *Delay* is how much later the shop finishes;
+*absorbed* is the share of shops that finish no later at all; *recovery* is the time after the repair until
+the shop has completed as many operations as it would have without the breakdown. Learned methods are
+means over five seeds. Reproduce with `python evaluate_recovery.py`.
+
+| Method | Makespan, no breakdown | Makespan, breakdown | Delay | Absorbed | Recovery |
+|---|---:|---:|---:|---:|---:|
+| CP-SAT re-planning | 812 | 826 | 14.4 | 36 % | 77.7 |
+| Imitation + search (GNN) | 853 | 860 | 6.4 | 46 % | 64.9 |
+| RL + search (GNN) | 860 | 869 | 9.1 | 45 % | 59.4 |
+| Imitation, greedy (GNN) | 883 | 892 | 8.7 | 60 % | 55.5 |
+| RL, greedy (GNN) | 893 | 901 | 8.2 | 61 % | 54.1 |
+| RL, greedy (MLP) | 897 | 904 | 7.4 | 61 % | 53.4 |
+| FDD/MWKR | 943 | 947 | 4.0 | 74 % | 64.8 |
+| MWKR | 982 | 983 | 0.4 | 78 % | 55.2 |
+
+A small delay does not mean a good schedule. The dispatching rules lose the least to a breakdown because
+their schedules are long and have idle time that soaks it up. CP-SAT re-planning loses the most, because its
+schedules are tight, but it still finishes first with the breakdown. The graph gives no visible recovery
+advantage over the MLP.
+
 ## Earlier study: offline 6×6 scheduling (disruptions known in advance)
 
 100 held-out random instances (test seed 2024). CP-SAT proved all 100 optimal (10 s limit),
 so the gap is to the **true optimum**. Mean makespan; lower is better. Times are on a laptop CPU.
 
+Learned methods are means over **five training seeds** (± is the standard deviation across seeds).
+
 | Method | Makespan | Gap to optimal | Time / instance |
 |---|---:|---:|---:|
 | CP-SAT (exact) | 502.3 | 0.00 % | 0.03 s |
-| BC + PPO fine-tune, best-of-32 sampling | 519.8 | 3.47 % | 0.16 s |
-| GNN + PPO, best-of-32 sampling | 524.4 | 4.35 % | 0.16 s |
-| MLP + PPO (no GNN), best-of-32 sampling | 531.1 | 5.68 % | 0.20 s |
+| BC + PPO fine-tune, best-of-32 sampling | 519.8 ± 1.2 | 3.43 ± 0.22 % | 0.17 s |
+| GNN behaviour cloning, best-of-32 | 523.1 ± 1.1 | 4.06 ± 0.22 % | 0.17 s |
+| GNN + PPO, best-of-32 | 527.5 ± 2.3 | 4.98 ± 0.45 % | 0.17 s |
+| MLP + PPO (no GNN), best-of-32 | 528.7 ± 1.7 | 5.16 ± 0.36 % | 0.16 s |
 | Random dispatching, best-of-32 (control) | 547.6 | 9.01 % | not timed |
-| **BC + PPO fine-tune, greedy** | **556.2** | **10.66 %** | < 0.01 s |
-| GNN behaviour cloning (no RL), greedy | 559.8 | 11.35 % | < 0.01 s |
-| **GNN + PPO, greedy** | **562.0** | **11.85 %** | < 0.01 s |
+| **BC + PPO fine-tune, greedy** | **557.2 ± 4.3** | **10.90 ± 0.87 %** | 0.01 s |
+| GNN behaviour cloning, greedy | 566.5 ± 5.2 | 12.68 ± 1.02 % | 0.01 s |
 | Best dispatching rule (FDD/MWKR) | 567.9 | 12.94 % | < 0.01 s |
-| MLP + PPO (no GNN), greedy | 575.1 | 14.42 % | < 0.01 s |
+| **GNN + PPO, greedy** | **569.5 ± 5.2** | **13.37 ± 1.06 %** | 0.01 s |
+| MLP + PPO (no GNN), greedy | 578.9 ± 3.9 | 15.17 ± 0.71 % | < 0.01 s |
 | FIFO / MOPNR / MWKR | 579.9 / 584.3 / 593.7 | 15.4 / 16.2 / 18.1 % | < 0.01 s |
 | Random dispatching | 660.2 | 31.49 % | < 0.01 s |
 
-**How to read this.** One training seed per method, so differences between training runs are not
-captured yet. Paired over the 100 test instances (95 % CI, greedy decoding, gap points):
+**How to read this.** Differences below are in gap points, greedy decoding unless stated.
 
-* GNN + PPO beats MLP + PPO by 2.6 ± 1.3, so message passing helps in this run.
-* BC + PPO beats the best rule by 2.3 ± 1.7. GNN + PPO alone does **not** clearly beat it (1.1 ± 1.5).
-* BC + PPO vs BC (0.7 ± 1.8) and vs GNN + PPO (1.2 ± 1.7) are within noise.
+* BC + PPO beats the best rule by 2.0 points, in all five seeds.
+* GNN + PPO alone does **not** beat the best rule (0.4 points worse; better in 2 of 5 seeds).
+* GNN + PPO beats MLP + PPO by 1.8 points, in all five seeds, so message passing helps greedy decisions.
+  With best-of-32 sampling the two are about equal (0.2 points).
+* The PPO fine-tune improves on behaviour cloning by 1.8 points, in all five seeds.
 * At 6×6, CP-SAT is both optimal and faster than best-of-32 sampling, so the learned policy has no
   practical advantage at this size.
 
@@ -129,11 +189,11 @@ captured yet. Paired over the 100 test instances (95 % CI, greedy decoding, gap 
 
 | Method | Greedy / single pass | Best-of-32 |
 |---|---:|---:|
-| BC + PPO | 8.78 % | 3.08 % |
+| BC + PPO | 9.38 ± 0.60 % | 3.10 ± 0.37 % |
 | FDD/MWKR | 9.63 % | – |
-| GNN + PPO | 10.80 % | 4.69 % |
-| GNN behaviour cloning | 11.46 % | 2.95 % |
-| MLP + PPO | 14.41 % | 5.49 % |
+| GNN + PPO | 10.25 ± 0.68 % | 4.34 ± 0.21 % |
+| GNN behaviour cloning | 12.18 ± 0.70 % | 3.24 ± 0.29 % |
+| MLP + PPO | 14.70 ± 0.64 % | 5.56 ± 0.78 % |
 | Random dispatching | 21.92 % | 6.01 % |
 
 All breakdowns and release times are known before scheduling starts in this study.
@@ -141,7 +201,7 @@ All breakdowns and release times are known before scheduling starts in this stud
 On ft06 (optimum 55) the greedy GNN policies reach 60 (BC, BC + PPO) and 68 (PPO), against 62 for FDD/MWKR.
 
 ![Gantt chart on ft06](figures/gantt_ft06.png)
-![Learning curves](figures/curves_6x6_prelim.png)
+![Learning curves](figures/curves_6x6.png)
 
 *BC + PPO starts from the behaviour-cloning checkpoint, whose CP-SAT expert data (400 instances)
 and supervised training are not counted on the x-axis.*
@@ -205,6 +265,8 @@ scripts/          plots (learning curves, Gantt charts), benchmark download
 tests/            feasibility, reward, masking and solver tests
 train.py          train a PPO agent
 train_bc.py       train the behaviour-cloning baseline
+evaluate_taillard.py   run the online policies on the Taillard instances
+evaluate_recovery.py   measure recovery after a single breakdown
 evaluate.py       compare offline methods; writes per-instance CSV and summary tables
 train_online.py   train one online policy
 evaluate_online.py  compare online methods on six scenarios
@@ -249,13 +311,13 @@ for s in 0 1 2 3 4; do
 done
 
 # 2. evaluate on 100 held-out instances (test seed 2024, unseen in training/validation)
-python evaluate.py --n_jobs 6 --n_machines 6 --samples 32 \
+python evaluate.py --n_jobs 6 --n_machines 6 --samples 32 --out results/offline_6x6 \
     --models "runs/gin_6x6_s*/best.pt" "runs/mlp_6x6_s*/best.pt" "runs/bc-gin_6x6_s*/best.pt" \
              "runs/bcppo-gin_6x6_s*/best.pt"
 
 # 3. robustness: machine breakdowns + late job arrivals the model never saw in training
 python evaluate.py --n_jobs 6 --n_machines 6 --breakdowns 3 --late_frac 0.3 --samples 32 \
-    --models "runs/*_6x6_s*/best.pt"
+    --models "runs/*_6x6_s*/best.pt" --out results/offline_6x6
 
 # 4. figures
 python scripts/plot_curves.py runs/gin_6x6_s* runs/mlp_6x6_s* --out figures/curves_6x6.png
@@ -268,7 +330,7 @@ validation uses a fixed set (seed 12345) for checkpoint selection; the test set
 
 **Public benchmarks.** `python scripts/download_benchmarks.py --all-taillard` fetches the
 Taillard instances from [JSPLIB](https://github.com/tamy0612/JSPLIB) into `data/raw/`
-(not committed); then `python evaluate.py --instances data/raw/ta0*.txt --models ...`.
+(not committed); then `python evaluate_taillard.py`.
 
 ## References
 
